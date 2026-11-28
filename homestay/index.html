@@ -213,7 +213,7 @@ textarea{resize:vertical;line-height:1.6}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KEY = "homestay.v1";
-let S = {wifiName:"", wifiPass:"", dinner:"", curfew:"", slow:false, plan:"A", notes:"", sos:{}, want:{}, bingo:{}, snacks:{}, mySnacks:[], learned:{}, go:{}, twist:{}, prep:{}, arrive:"", days:{}, daysDone:{}, rules:"", diet:{}, dietHide:false, cult:{}};
+let S = {wifiName:"", wifiPass:"", dinner:"", curfew:"", slow:false, plan:"A", notes:"", sos:{}, want:{}, bingo:{}, snacks:{}, mySnacks:[], learned:{}, go:{}, twist:{}, prep:{}, arrive:"", days:{}, daysDone:{}, rules:"", diet:{}, dietHide:false, cult:{}, shops:""};
 try{ Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); }catch(e){}
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
 const fill = (t) => t
@@ -1209,7 +1209,8 @@ function planView(){
   return `<div class="note">這是「夜市加輕鬆逛」的三個選項，營業時間、票價和班次我沒有即時資料，<b>出發前請用 Google 地圖和官方網站再確認一次</b>。也記得先問學校有沒有規定交換學生週末能去哪裡。</div>
     <div class="tabs" id="planTabs">${Object.entries(PLANS).map(([k, p]) => `<button data-plan="${k}" class="${k === S.plan ? "on" : ""}">${esc(p.name.split("・")[0])}</button>`).join("")}</div>
     <div class="card plan"><h3>${esc(cur.name)}</h3><div class="when">${esc(cur.when)}</div><ol>${cur.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol><div class="tip">${esc(cur.tip)}</div></div>
-    <div class="card"><h2>想去的地方、要記得的事</h2><p class="hint">自己的筆記，只存在這支手機。</p><textarea id="planNotes" rows="5" placeholder="例如：問她想吃什麼、想去哪裡">${esc(S.notes)}</textarea></div>`;
+    <div class="card"><h2>想去的地方、要記得的事</h2><p class="hint">自己的筆記，只存在這支手機。</p><textarea id="planNotes" rows="5" placeholder="例如：問她想吃什麼、想去哪裡">${esc(S.notes)}</textarea></div>
+    <div class="card"><h2>她能吃的店（選填）</h2><p class="hint">${avoidList().length ? "她有不吃的東西，先記下附近她能放心吃的店，例如素食店、印度餐廳、可以挑菜的自助餐，出門前不用再臨時找。台灣的素食店很多是蛋奶素，也有些不用洋蔥大蒜（五辛），去之前先問她可不可以。" : "先記下附近她能放心吃的店，例如素食店、清真或印度餐廳，出門前不用再臨時找。"}只存在這支手機。</p><textarea id="planShops" rows="4" placeholder="例如：店名、地址、哪天去、要不要先訂位">${esc(S.shops)}</textarea></div>`;
 }
 function sosView(){
   return `<div class="note noprint">把資料填好，印出來貼在家裡，或給她的手機拍照存起來。資料只存在這支手機，不會上傳。</div>
@@ -1365,6 +1366,7 @@ $("#view").addEventListener("input", e => {
   const map = {sDinner:"dinner", sCurfew:"curfew", sWifiName:"wifiName", sWifiPass:"wifiPass"};
   if(map[t.id]){ S[map[t.id]] = t.value.trim().slice(0, 40); save(); return; }
   if(t.id === "planNotes"){ S.notes = t.value.slice(0, 2000); save(); return; }
+  if(t.id === "planShops"){ S.shops = t.value.slice(0, 2000); save(); return; }
   if(t.id === "rules"){ S.rules = t.value.slice(0, 2000); save(); const bc = $("#bookCard"); if(bc) bc.innerHTML = bookInner(); return; }
   if(t.dataset && t.dataset.day != null){ S.days[t.dataset.day] = t.value.slice(0, 300); save(); return; }
   if(t.dataset && t.dataset.sos){ S.sos[t.dataset.sos] = t.value.slice(0, 200); save(); }
