@@ -59,6 +59,10 @@ textarea{resize:vertical;line-height:1.6}
 .food .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pill{font-size:12px;font-weight:900;border-radius:99px;padding:2px 9px;background:#EEF5F1;color:#4F6F63}
 .pill.hot{background:#FFE6E1;color:#C4452F}
+.pill.ok{background:#DDF3EA;color:#1A7D61}.pill.ask{background:#FFF1CC;color:#8A5A00}
+.food.no{opacity:.6}
+.dietbtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.dietgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .food .btns{margin-left:auto;display:flex;gap:6px}
 /* 行程 */
 .plan h3{margin:0 0 2px;font-size:16px}
@@ -209,7 +213,7 @@ textarea{resize:vertical;line-height:1.6}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KEY = "homestay.v1";
-let S = {wifiName:"", wifiPass:"", dinner:"", curfew:"", slow:false, plan:"A", notes:"", sos:{}, want:{}, bingo:{}, snacks:{}, mySnacks:[], learned:{}, go:{}, twist:{}, prep:{}, arrive:"", days:{}, daysDone:{}, rules:""};
+let S = {wifiName:"", wifiPass:"", dinner:"", curfew:"", slow:false, plan:"A", notes:"", sos:{}, want:{}, bingo:{}, snacks:{}, mySnacks:[], learned:{}, go:{}, twist:{}, prep:{}, arrive:"", days:{}, daysDone:{}, rules:"", diet:{}, dietHide:false, cult:{}};
 try{ Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); }catch(e){}
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
 const fill = (t) => t
@@ -251,6 +255,7 @@ const CARDS = {
       {t:"m", en:"Is there any food you can't eat, or any food you don't like?", zh:"有沒有什麼不能吃，或不喜歡吃的東西？"},
       {t:"m", en:"Are you allergic to anything? Nuts, seafood, milk, eggs?", zh:"你有對什麼過敏嗎？堅果、海鮮、牛奶、蛋？"},
       {t:"m", en:"Are you vegetarian? Do you eat beef or pork?", zh:"你吃素嗎？你吃牛肉或豬肉嗎？"},
+      {t:"m", en:"Do you like spicy food? Tell me if it's not spicy enough.", zh:"你喜歡吃辣嗎？不夠辣可以告訴我。"},
       {t:"m", en:"What would you like for breakfast? Toast, eggs, or rice porridge?", zh:"你早餐想吃什麼？吐司、蛋，還是稀飯？"},
       {t:"m", en:"What do you want to drink? Water, juice, milk, or tea?", zh:"你想喝什麼？水、果汁、牛奶，還是茶？"},
       {t:"h", en:"I don't eat meat. Is there any in this?", zh:"我不吃肉。這個裡面有肉嗎？"},
@@ -258,6 +263,13 @@ const CARDS = {
       {t:"h", en:"I don't like this very much. Sorry. Can I have something else?", zh:"我不太喜歡這個，抱歉。我可以吃別的嗎？"},
       {t:"h", en:"Could I have some water, please?", zh:"可以給我一杯水嗎？"},
       {t:"m", en:"No problem. You don't have to eat everything. Tell me what you like.", zh:"沒問題，不用每樣都吃完。告訴我你喜歡什麼。"}
+    ]},
+    {g:"宗教和習慣", items:[
+      {t:"m", en:"Do you have any prayer time or religious practice at home? Do you need a quiet space?", zh:"你在家有固定的祈禱時間或宗教習慣嗎？需要安靜的空間嗎？"},
+      {t:"m", en:"Are there any festivals this month that are important to you?", zh:"這個月有對你很重要的節日嗎？"},
+      {t:"m", en:"Is there anything we should avoid doing or serving?", zh:"有什麼我們應該避免做，或不要端出來的嗎？"},
+      {t:"h", en:"Can I have a quiet place to pray?", zh:"我可以有安靜的地方祈禱嗎？"},
+      {t:"h", en:"Sorry, I would rather not join this. Is that OK?", zh:"抱歉，我不想參加這個，可以嗎？"}
     ]},
     {g:"想家和心情", items:[
       {t:"m", en:"How are you feeling today? Are you OK?", zh:"你今天感覺怎麼樣？還好嗎？"},
@@ -400,6 +412,54 @@ const CARDS = {
   ]
 };
 
+/* 飲食設定：勾選「她不吃」的食材，夜市美食、點餐、行前準備會跟著變。都不勾就維持原樣 */
+const DIET_ITEMS = [["beef","牛肉","beef"],["pork","豬肉","pork"],["lamb","羊肉","lamb"],["poultry","雞鴨肉","chicken or duck"],["seafood","魚和海鮮","fish or seafood"],["egg","蛋","eggs"],["nuts","花生和堅果","peanuts or nuts"]];
+const DIET_PRESETS = {red:["beef","pork","lamb"], veg:["beef","pork","lamb","poultry","seafood"], none:[]};
+const avoidList = () => DIET_ITEMS.filter(d => S.diet && S.diet[d[0]]);
+const joinZh = a => a.length <= 1 ? a.join("") : a.slice(0, -1).join("、") + "和" + a[a.length - 1];
+const joinEn = a => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " or " + a[a.length - 1];
+/* 每道小吃的食材：has 一定有；maybe 依店家做法可能有（豬油、共用油鍋、湯底等），請在攤位確認 */
+const FOOD_ING = {
+  "滷肉飯":{has:["pork"]}, "雞排":{has:["poultry"], maybe:["egg"]}, "鹽酥雞":{has:["poultry"], maybe:["egg","pork","seafood"]},
+  "蔥抓餅":{maybe:["egg","pork"]}, "小籠包":{has:["pork"]}, "蚵仔煎":{has:["seafood","egg"], maybe:["pork"]},
+  "刈包":{has:["pork","nuts"]}, "胡椒餅":{has:["pork"], maybe:["beef"]}, "大腸包小腸":{has:["pork"]}, "牛肉麵":{has:["beef"]},
+  "豆花":{maybe:["nuts"]}, "紅豆餅":{maybe:["egg"]}, "臭豆腐":{maybe:["pork"]}, "豬血糕":{has:["pork","nuts"]}
+};
+function foodStatus(f){
+  const av = new Set(avoidList().map(d => d[0])), ing = FOOD_ING[f.zh] || {}, name = k => DIET_ITEMS.find(d => d[0] === k)[1];
+  const no = (ing.has || []).filter(k => av.has(k)), ask = (ing.maybe || []).filter(k => av.has(k));
+  return no.length ? {s:"no", why:no.map(name)} : ask.length ? {s:"ask", why:ask.map(name)} : {s:"ok", why:[]};
+}
+/* 點餐頁：依設定多出給店家看的句子 */
+function dietGroup(){
+  const av = avoidList(); if(!av.length) return null;
+  const meat = av.filter(d => ["beef","pork","lamb"].includes(d[0]));
+  const items = [
+    {t:"v", en:"I don't eat " + joinEn(av.map(d => d[2])) + ". Please don't add it.", zh:"我不吃" + joinZh(av.map(d => d[1])) + "，請不要加。"},
+    {t:"v", en:"Is there " + joinEn(av.map(d => d[2])) + " in this?", zh:"這個有" + joinZh(av.map(d => d[1])) + "嗎？"}
+  ];
+  if(meat.length){
+    items.push({t:"v", en:"Is the soup, sauce or oil made with " + joinEn(meat.map(d => d[2])) + "?", zh:"湯底、醬料或用的油，有用到" + joinZh(meat.map(d => d[1])) + "嗎？"});
+    if(av.some(d => d[0] === "pork")){
+      items.push({t:"v", en:"Do you use lard? Does this have ham or bacon?", zh:"有用豬油嗎？有火腿或培根嗎？"});
+      items.push({t:"v", en:"Does this have gelatin?", zh:"這個有吉利丁（明膠）嗎？"});
+    }
+  }
+  if(av.some(d => d[0] === "egg")) items.push({t:"v", en:"Does this have egg? Can you leave it out?", zh:"這個有蛋嗎？可以不要加蛋嗎？"});
+  return {g:"她的飲食（依「在家」的設定自動產生）", items};
+}
+/* 文化和習慣設定：廟宇、溫泉、祈禱空間 */
+const CULT_ITEMS = [["nopray","不想參與拜拜"],["prayspace","需要安靜祈禱的空間"],["modest","泳衣、溫泉有顧慮"]];
+const actNote = a => a.zh.startsWith("廟宇") && S.cult.nopray ? '<span class="pill ask">她不拜拜：看看就好，不用參與</span>' : a.zh.startsWith("泡腳") && S.cult.modest ? '<span class="pill ask">她可能不想泡：先問她</span>' : "";
+const prayGroup = () => S.cult.prayspace ? {g:"安靜的空間（依「在家」的設定自動產生）", items:[
+  {t:"m", en:"You can use your room as a quiet place to pray. Tell me if you need anything.", zh:"你可以把房間當成安靜祈禱的地方，需要什麼跟我說。"},
+  {t:"m", en:"Do you need a quiet time each day? Tell me when, and we won't disturb you.", zh:"你每天需要安靜的時間嗎？告訴我是什麼時候，我們不會打擾你。"}
+]} : null;
+const cardGroups = key => {
+  const extra = key === "order" ? dietGroup() : key === "home" ? prayGroup() : null;
+  return !extra ? CARDS[key] : key === "order" ? [extra].concat(CARDS[key]) : CARDS[key].concat([extra]);
+};
+
 /* 夜市美食：spice 0 不辣 1 有點辣 2 辣；brave 1 新手友善 2 可以試試 3 勇敢挑戰 */
 const FOODS = [
   {zh:"滷肉飯", en:"Braised pork rice", d:"碎豬肉用醬油慢滷，淋在白飯上，鹹香好入口。台灣的國民美食。", spice:0, brave:1},
@@ -435,7 +495,7 @@ const ACTS = [
   {zh:"夾娃娃機和大頭貼", en:"Claw machines and photo booths", d:"台灣街上很多夾娃娃機店，也有貼圖機可以拍大頭貼。高中生很愛玩，預算先講好，不然會一直投幣。", io:"室內", rain:true, eff:1, ask:"Do you want to try claw machines and take photo-booth pictures?"},
   {zh:"KTV 唱歌", en:"Karaoke (KTV)", d:"台灣的 KTV 是包廂，只有自己的朋友，可以點英文歌，也可以教她唱一首中文歌。通常要先訂位，也有時間限制。", io:"室內", rain:true, eff:1, ask:"Do you like singing? We can sing karaoke in a private room."},
   {zh:"便利商店探險", en:"Convenience store adventure", d:"台灣的 7-11 和全家什麼都賣：茶葉蛋、御飯糰、各種飲料和零食，也能繳費和寄東西。陪她逛一圈，讓她挑三樣沒看過的。", io:"室內", rain:true, eff:1, ask:"Convenience stores here are fun. Do you want to pick three things you've never seen?"},
-  {zh:"廟宇參觀和求籤", en:"Visit a temple", d:"龍山寺、行天宮等廟宇可以看建築，也能了解拜拜和求籤。進去要安靜、不拍正在祈禱的人，告訴她入境隨俗的禮貌。", io:"室內外", rain:true, eff:1, ask:"Do you want to visit a temple? It's a good way to see Taiwanese culture."},
+  {zh:"廟宇參觀和求籤", en:"Visit a temple", d:"龍山寺、行天宮等廟宇可以看建築，也能了解拜拜和求籤。進去要安靜、不拍正在祈禱的人，告訴她入境隨俗的禮貌。", io:"室內外", rain:true, eff:1, ask:"Do you want to visit a temple? You don't have to join the prayer. Just looking is fine."},
   {zh:"文創園區和書店", en:"Creative parks and bookstores", d:"華山、松山文創園區有展覽、文具和小店，誠品書店也很好逛，下雨天很適合。可以買明信片寄回澳洲。", io:"室內", rain:true, eff:1, ask:"Do you want to look at shops and art spaces? We can send postcards home."},
   {zh:"做伴手禮：鳳梨酥", en:"Make pineapple cakes", d:"有些店有手作體驗，可以自己做鳳梨酥帶回澳洲。需要預約，請先確認時間、價格和年齡。", io:"室內", rain:true, eff:1, ask:"Do you want to make pineapple cakes to take home?"},
   {zh:"室內運動：羽球、攀岩、保齡球", en:"Indoor sports", d:"澳洲學生通常很愛運動。台灣的羽球館、攀岩館、保齡球館都在室內，下雨也能玩，輕鬆認識朋友。", io:"室內", rain:true, eff:2, ask:"Do you like sports? We can play badminton, bowling, or try climbing."},
@@ -563,6 +623,7 @@ const PREP = [
   {g:"先問她（越早問越好）", items:[
     ["p1","抵達日期、航班、幾點到","桃園機場可以搭機場捷運到林口，行李多就叫車或開車去接。"],
     ["p2","有沒有飲食限制、過敏、需要吃的藥","吃素、不吃牛或豬、堅果和海鮮過敏都要問。"],
+    ["p2b","飲食的細節：蛋、奶、海鮮可不可以？","不吃紅肉是牛、豬、羊都不吃嗎？有沒有固定不吃肉的日子？鍋子或油用過肉介不介意？洋蔥、大蒜呢？問清楚之後，到「在家」勾選她不吃的。"],
     ["p3","她會帶哪些電器？充電器能不能用 110V？","澳洲是 230V，台灣是 110V，插頭形狀也不同。手機和筆電的充電器通常能用，只需要轉接頭；吹風機和電棒類很多是 230V 專用，不要直接插。"],
     ["p4","手機有沒有開國際漫遊、要不要買台灣 SIM 或 eSIM",""],
     ["p5","保險資料和護照影本","看醫生時會用到，請她傳一份給你。"],
@@ -845,22 +906,34 @@ function cardsView(key){
     <label>晚餐時間<input id="sDinner" value="${esc(S.dinner)}" placeholder="例如 6:30 pm"></label>
     <label>門禁時間<input id="sCurfew" value="${esc(S.curfew)}" placeholder="例如 9:00 pm"></label></div><div class="row" style="margin-top:8px">
     <label>Wi-Fi 名稱<input id="sWifiName" value="${esc(S.wifiName)}" placeholder="Wi-Fi name"></label>
-    <label>Wi-Fi 密碼<input id="sWifiPass" value="${esc(S.wifiPass)}" placeholder="Password"></label></div></div>` : "";
+    <label>Wi-Fi 密碼<input id="sWifiPass" value="${esc(S.wifiPass)}" placeholder="Password"></label></div></div>
+    <div class="card"><h2>她不吃什麼（選填）</h2><p class="hint">沒有限制就都不用勾。勾了之後，「夜市美食」會標出她能不能吃，「點餐和逛街」會多出給店家看的句子。只存在這支手機。</p>
+    <div class="dietbtns"><button class="btn ghost sm" data-dpreset="red">不吃紅肉（牛豬羊）</button><button class="btn ghost sm" data-dpreset="veg">吃素（含蛋奶）</button><button class="btn ghost sm" data-dpreset="none">全部清除</button></div>
+    <div class="dietgrid">${DIET_ITEMS.map(d => `<label class="chk"><input type="checkbox" data-diet="${d[0]}" ${S.diet[d[0]] ? "checked" : ""}> ${d[1]}</label>`).join("")}</div>
+    <p class="hint" style="margin:8px 0 0">「不吃紅肉」是牛、豬、羊；雞、魚、蛋沒勾就當作可以吃。不確定她的規則，先到「行前準備」問清楚。</p></div>
+    <div class="card"><h2>她的文化和習慣（選填）</h2><p class="hint">沒有就不用勾。勾了之後，「好玩活動」會在廟宇和溫泉加註，也會多出安靜空間的句子。先問過她再勾，不要替她猜。</p>
+    <div class="dietgrid">${CULT_ITEMS.map(d => `<label class="chk"><input type="checkbox" data-cult="${d[0]}" ${S.cult[d[0]] ? "checked" : ""}> ${d[1]}</label>`).join("")}</div></div>` : "";
   const note = key === "order" ? `<div class="note">這一頁可以給她自己用：她看英文挑句子，點一下會把中文放大並念給店家聽。標「她可能會問」的，是讓你知道她在問什麼。</div>` : key === "chat" ? `<div class="note">點一張卡，會用英文念出來。她可能會問的句子，旁邊標了「她可能會問」，是讓你聽懂或看懂她在說什麼。</div>` : "";
-  return note + settings + CARDS[key].map((grp, gi) => `<div class="card"><div class="group">${esc(grp.g)}</div>${grp.items.map((c, i) => phraseCard(c, i, gi)).join("")}</div>`).join("");
+  return note + settings + cardGroups(key).map((grp, gi) => `<div class="card"><div class="group">${esc(grp.g)}</div>${grp.items.map((c, i) => phraseCard(c, i, gi)).join("")}</div>`).join("");
 }
 function foodView(){
   const sp = n => n === 0 ? '<span class="pill">不辣</span>' : n === 1 ? '<span class="pill hot">可能有點辣</span>' : '<span class="pill hot">辣</span>';
   const br = n => n === 1 ? '<span class="pill">新手友善</span>' : n === 2 ? '<span class="pill">可以試試</span>' : '<span class="pill hot">勇敢挑戰</span>';
-  return `<div class="note">給她看這一頁，問「想試試嗎？」。我是依一般做法寫的，每家店配料不同，過敏或吃素請在攤位上再問一次（見「點餐和逛街」）。</div>` +
-    FOODS.map((f, i) => `<div class="food"><div class="top"><span class="zhn">${esc(f.zh)}</span><span class="enn">${esc(f.en)}</span></div><p>${esc(f.d)}</p><div class="meta">${br(f.brave)}${sp(f.spice)}<span class="btns"><button class="btn ghost sm" data-fshow="${i}">放大</button><button class="btn sm" data-fsay="${i}">念英文</button></span></div></div>`).join("");
+  const av = avoidList(), rank = {ok:0, ask:1, no:2};
+  const diet = av.length
+    ? `<div class="note">依「在家」的設定，她不吃：<b>${esc(av.map(d => d[1]).join("、"))}</b>。標「她不吃」的排在最後；標「要問店家」是看店家做法可能有（豬油、共用油鍋、湯底），請在攤位上確認。<label class="chk" style="margin-top:6px"><input type="checkbox" data-dhide ${S.dietHide ? "checked" : ""}> 隱藏她不吃的</label></div>`
+    : `<div class="note">她有不吃的東西嗎？<button class="btn ghost sm" data-gohome>到「在家」設定</button> 之後這一頁會自動標出她能不能吃。</div>`;
+  const list = FOODS.map((f, i) => ({f, i, st:foodStatus(f)})).filter(x => !(S.dietHide && x.st.s === "no")).sort((a, b) => rank[a.st.s] - rank[b.st.s] || a.i - b.i);
+  const dp = st => !av.length ? "" : st.s === "no" ? `<span class="pill hot">她不吃：${esc(st.why.join("、"))}</span>` : st.s === "ask" ? `<span class="pill ask">要問店家：可能有${esc(st.why.join("、"))}</span>` : '<span class="pill ok">她可以吃</span>';
+  return diet + `<div class="note">給她看這一頁，問「想試試嗎？」。我是依一般做法寫的，每家店配料不同，過敏或吃素請在攤位上再問一次（見「點餐和逛街」）。</div>` +
+    list.map(({f, i, st}) => `<div class="food ${av.length && st.s === "no" ? "no" : ""}"><div class="top"><span class="zhn">${esc(f.zh)}</span><span class="enn">${esc(f.en)}</span></div><p>${esc(f.d)}</p><div class="meta">${dp(st)}${br(f.brave)}${sp(f.spice)}<span class="btns"><button class="btn ghost sm" data-fshow="${i}">放大</button><button class="btn sm" data-fsay="${i}">念英文</button></span></div></div>`).join("");
 }
 function funView(){
   const n = Object.keys(S.want).filter(k => S.want[k]).length;
   const eff = ["", "輕鬆", "走一些路", "要點體力"];
   return `<div class="note">這些是 16、17 歲外國高中生可能會喜歡的點子。她看到想去的可以按「想去」，我幫你記起來，最後挑一兩個就好，不要排太滿，她第一週也要適應時差和天氣。營業時間、票價和是否要預約，出發前請再查，也要先問學校有沒有規定交換學生的活動範圍。</div>
     <div class="bar"><span class="muted small">她想去的：${n} 個</span></div>` +
-    ACTS.map((a, i) => `<div class="food"><div class="top"><span class="zhn">${esc(a.zh)}</span><span class="enn">${esc(a.en)}</span></div><p>${esc(a.d)}</p><div class="meta"><span class="pill">${esc(a.io)}</span>${a.rain ? '<span class="pill">雨天可以</span>' : '<span class="pill hot">雨天要考慮</span>'}<span class="pill">${eff[a.eff]}</span><span class="btns"><button class="btn ${S.want[a.zh] ? "" : "ghost"} sm" data-awant="${i}">${S.want[a.zh] ? "想去 ✓" : "想去"}</button><button class="btn sm" data-aask="${i}">問她</button></span></div></div>`).join("");
+    ACTS.map((a, i) => `<div class="food"><div class="top"><span class="zhn">${esc(a.zh)}</span><span class="enn">${esc(a.en)}</span></div><p>${esc(a.d)}</p><div class="meta"><span class="pill">${esc(a.io)}</span>${a.rain ? '<span class="pill">雨天可以</span>' : '<span class="pill hot">雨天要考慮</span>'}<span class="pill">${eff[a.eff]}</span>${actNote(a)}<span class="btns"><button class="btn ${S.want[a.zh] ? "" : "ghost"} sm" data-awant="${i}">${S.want[a.zh] ? "想去 ✓" : "想去"}</button><button class="btn sm" data-aask="${i}">問她</button></span></div></div>`).join("");
 }
 const cellsLines = () => { const L = []; for(let i = 0; i < 4; i++){ L.push([0,1,2,3].map(j => i * 4 + j)); L.push([0,1,2,3].map(j => j * 4 + i)); } L.push([0,5,10,15], [3,6,9,12]); return L; };
 function bingoView(){
@@ -1115,6 +1188,8 @@ function bookInner(){
     <h3>At a glance 重點一覽</h3>
     <div class="glance"><div><small>Dinner 晚餐</small>${esc(S.dinner || "___")}</div><div><small>Home by 回家時間</small>${esc(S.curfew || "___")}</div><div><small>Wi-Fi 名稱</small>${esc(S.wifiName || "___")}</div><div><small>Wi-Fi password 密碼</small>${esc(S.wifiPass || "___")}</div></div>
     <h3>House rules 家規</h3>${parseRules().map(r => ln(r[0], r[1])).join("")}
+    ${avoidList().length ? `<h3>Food 飲食</h3>${ln("We will not serve " + joinEn(avoidList().map(d => d[2])) + ". Please tell us if there is anything else you can't eat.", "我們不會準備" + joinZh(avoidList().map(d => d[1])) + "。還有其他不能吃的，請告訴我們。")}` : ""}
+    ${S.cult.prayspace ? `<h3>Quiet space 安靜的空間</h3>${ln("You can use your room as a quiet place to pray. Tell us if you need anything.", "你可以把房間當成安靜祈禱的地方，需要什麼請告訴我們。")}` : ""}
     <h3>Taiwan tips 台灣小提醒</h3>${TIPS.map(t => ln(t[0], t[1])).join("")}
     <h3>Useful words 常用字</h3>${WORDS.map(w => `<div class="ln"><b>${esc(w[0])} → ${esc(w[1])}</b><span>${esc(w[2])}</span></div>`).join("")}
     <h3>Emergency 緊急聯絡</h3>
@@ -1158,7 +1233,7 @@ function render(){
 }
 function cardAt(g, i){
   if(String(g).startsWith("sos")) return SOS_CARDS[+String(g).slice(3)].items[i];
-  return CARDS[tab][g].items[i];
+  return cardGroups(tab)[g].items[i];
 }
 function openShow(big, sm, lang){
   $("#showBig").textContent = big; $("#showSm").textContent = sm; $("#show").classList.add("on"); lastShow = {text:big, lang};
@@ -1173,6 +1248,8 @@ $("#view").addEventListener("click", e => {
     else say(fill(c.en), "en");
     return;
   }
+  if(e.target.closest("[data-gohome]")){ tab = "home"; render(); window.scrollTo(0, 0); return; }
+  const dp = e.target.closest("[data-dpreset]"); if(dp){ S.diet = {}; DIET_PRESETS[dp.dataset.dpreset].forEach(k => S.diet[k] = true); save(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if(e.target.closest("[data-mnew]")){ memStart(); render(); return; }
   const mc = e.target.closest("[data-mcard]"); if(mc){
     const i = +mc.dataset.mcard;
@@ -1305,6 +1382,9 @@ $("#view").addEventListener("change", e => {
     const y = window.scrollY; render(); window.scrollTo(0, y); return;
   }
   if(t.dataset && t.dataset.ttlie != null){ PLAY.ttLie = +t.dataset.ttlie; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if(t.dataset && t.dataset.diet){ S.diet[t.dataset.diet] = t.checked; save(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if(t.dataset && t.dataset.cult){ S.cult[t.dataset.cult] = t.checked; save(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if(t.dataset && t.dataset.dhide != null){ S.dietHide = t.checked; save(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if(t.dataset && t.dataset.prep){ S.prep[t.dataset.prep] = t.checked; save(); render(); return; }
   if(t.dataset && t.dataset.daydone != null){ S.daysDone[t.dataset.daydone] = t.checked; save(); return; }
   if(t.id === "arrive"){ S.arrive = t.value; save(); render(); }
