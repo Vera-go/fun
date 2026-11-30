@@ -413,17 +413,17 @@ const CARDS = {
 };
 
 /* 飲食設定：勾選「她不吃」的食材，夜市美食、點餐、行前準備會跟著變。都不勾就維持原樣 */
-const DIET_ITEMS = [["beef","牛肉","beef"],["pork","豬肉","pork"],["lamb","羊肉","lamb"],["poultry","雞鴨肉","chicken or duck"],["seafood","魚和海鮮","fish or seafood"],["egg","蛋","eggs"],["nuts","花生和堅果","peanuts or nuts"]];
+const DIET_ITEMS = [["beef","牛肉","beef"],["pork","豬肉","pork"],["lamb","羊肉","lamb"],["poultry","雞鴨肉","chicken or duck"],["seafood","魚和海鮮","fish or seafood"],["egg","蛋","eggs"],["nuts","花生和堅果","peanuts or nuts"],["dairy","乳酪和乳製品","cheese, milk"],["sauce","美乃滋和醬料","mayonnaise, sauces"]];
 const DIET_PRESETS = {red:["beef","pork","lamb"], veg:["beef","pork","lamb","poultry","seafood"], none:[]};
 const avoidList = () => DIET_ITEMS.filter(d => S.diet && S.diet[d[0]]);
 const joinZh = a => a.length <= 1 ? a.join("") : a.slice(0, -1).join("、") + "和" + a[a.length - 1];
-const joinEn = a => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " or " + a[a.length - 1];
+const joinEn = a => { a = a.join(", ").split(", "); return a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " or " + a[a.length - 1]; };
 /* 每道小吃的食材：has 一定有；maybe 依店家做法可能有（豬油、共用油鍋、湯底等），請在攤位確認 */
 const FOOD_ING = {
   "滷肉飯":{has:["pork"]}, "雞排":{has:["poultry"], maybe:["egg"]}, "鹽酥雞":{has:["poultry"], maybe:["egg","pork","seafood"]},
-  "蔥抓餅":{maybe:["egg","pork"]}, "小籠包":{has:["pork"]}, "蚵仔煎":{has:["seafood","egg"], maybe:["pork"]},
-  "刈包":{has:["pork","nuts"]}, "胡椒餅":{has:["pork"], maybe:["beef"]}, "大腸包小腸":{has:["pork"]}, "牛肉麵":{has:["beef"]},
-  "豆花":{maybe:["nuts"]}, "紅豆餅":{maybe:["egg"]}, "臭豆腐":{maybe:["pork"]}, "豬血糕":{has:["pork","nuts"]}
+  "珍珠奶茶":{has:["dairy"]}, "蔥抓餅":{maybe:["egg","pork","dairy","sauce"]}, "小籠包":{has:["pork"]}, "蚵仔煎":{has:["seafood","egg","sauce"], maybe:["pork"]},
+  "刈包":{has:["pork","nuts"]}, "胡椒餅":{has:["pork"], maybe:["beef"]}, "大腸包小腸":{has:["pork","sauce"]}, "牛肉麵":{has:["beef"]},
+  "豆花":{maybe:["nuts"]}, "紅豆餅":{maybe:["egg","dairy"]}, "臭豆腐":{maybe:["pork"]}, "豬血糕":{has:["pork","nuts"]}
 };
 function foodStatus(f){
   const av = new Set(avoidList().map(d => d[0])), ing = FOOD_ING[f.zh] || {}, name = k => DIET_ITEMS.find(d => d[0] === k)[1];
