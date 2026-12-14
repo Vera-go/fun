@@ -51,6 +51,8 @@
     // 搭配小舞台：衣架掛著粉紅洋裝
     // 寄宿小幫手：小房子和愛心
     homestay: () => ring("#DDF3EA") + `<path d="M8.5 20 L20 10 L31.5 20" fill="none" stroke="${K}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 19 V30 H28 V19 L20 12 Z" fill="#fff" stroke="${K}" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 27.5 C15.2 24 15.2 20.5 17.8 20.5 C19 20.5 19.7 21.2 20 22 C20.3 21.2 21 20.5 22.2 20.5 C24.8 20.5 24.8 24 20 27.5 Z" fill="#FF8A5B" stroke="${K}" stroke-width="1.3" stroke-linejoin="round"/>`,
+    // AI 猜字大冒險：對話框裡三個 token 方塊和游標
+    ai: () => ring("#E6EEFF") + `<rect x="8" y="10" width="24" height="16" rx="5" fill="#fff" stroke="${K}" stroke-width="1.8"/><path d="M14 25.5 L13 31 L19.5 25.5 Z" fill="#fff" stroke="${K}" stroke-width="1.8" stroke-linejoin="round"/><rect x="11.5" y="15" width="5" height="6" rx="1.3" fill="#7A9BFF"/><rect x="18" y="15" width="5" height="6" rx="1.3" fill="#FF8A5B"/><rect x="25.5" y="14.5" width="2.2" height="7" rx="1" fill="${K}"/>`,
     // 電玩廳：遊戲手把
     arcade: () => ring("#E1DBFF") + `<rect x="7" y="13" width="26" height="15" rx="6.5" fill="#fff" stroke="${K}" stroke-width="1.9"/><path d="M14 17 V24 M10.5 20.5 H17.5" stroke="${K}" stroke-width="2.2" stroke-linecap="round"/><circle cx="25" cy="19" r="1.9" fill="#FF4FA3"/><circle cx="29" cy="23" r="1.9" fill="#35B8E0"/>`,
     dressup: () => ring("#FFE3EE") + `<path d="M20 8.5 V11 Q23.5 11 23.5 8.2 Q23.5 5.5 20 5.5" fill="none" stroke="${K}" stroke-width="1.7" stroke-linecap="round"/><path d="M20 11.5 L8.5 18.5 Q7.5 19.6 9 19.6 H31 Q32.5 19.6 31.5 18.5 Z" fill="#fff" stroke="${K}" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 19.6 L14.5 23 L11 33 Q20 35.5 29 33 L25.5 23 L24 19.6 Z" fill="#F7A8C4" stroke="${K}" stroke-width="1.7" stroke-linejoin="round"/><path d="M14.5 23.2 Q20 25 25.5 23.2" fill="none" stroke="#E8679A" stroke-width="1.6"/><circle cx="20" cy="29" r="1.6" fill="#fff"/>`,
@@ -78,7 +80,7 @@
   window.SiteIcons = {
     /** 功能小圖示：wish、sprout、flower、moon、chat、news、done、book、toolbox */
     icon: (name, size = 24) => wrap(32, ICONS[name] || "", size, "wicon"),
-    /** 網站徽章：restaurant、wheel、english、nostrings、lighthouse、meowtrain、study、plan、seats、typing、dressup、homestay、arcade、portal、idea */
+    /** 網站徽章：restaurant、wheel、english、nostrings、lighthouse、meowtrain、study、plan、seats、typing、dressup、homestay、arcade、ai、portal、idea */
     badge: (name, size = 32) => wrap(40, (BADGES[name] || (() => ""))(), size, "wbadge"),
     /** 線條圖示：calc、bubbles、lock、unlock、moon、volume、mute、trophy、headset、anchor、star（fill 填 "currentColor" 就是實心） */
     line: (name, size = 18, fill = "none") => `<svg class="wline" viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${LINE[name] || ""}</svg>`,

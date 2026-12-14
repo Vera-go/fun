@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 猜字大冒險</title>
+<meta name="description" content="只靠猜下一個字，AI 為什麼能寫程式、做推理、還能安慰人？用六個小關卡親手玩一遍，搞懂 token、機率、規模和 AI 的極限。">
+<meta property="og:title" content="AI 猜字大冒險｜只猜下一個字，為什麼會變聰明？">
+<meta property="og:description" content="用六個小關卡親手玩一遍：token、機率、為什麼猜得準就要學會規則、規模變大會發生什麼事，還有 AI 做不到的事。">
+<meta name="theme-color" content="#F2F6FF">
+<style>
+:root{--bg:#F2F6FF;--card:#fff;--ink:#222B45;--muted:#6F7894;--line:#DDE5F7;--acc:#4C6FFF;--acc2:#FF8A5B;--good:#2FA58A;--warn:#D65A4A;--soft:#EEF2FF}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.65}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+header h1{margin:4px 0 2px;font-size:26px;font-weight:900}
+header p{margin:0 0 12px;color:var(--muted);font-weight:700;font-size:14px}
+.prog{height:8px;background:#DCE4FA;border-radius:99px;overflow:hidden;margin:6px 0 12px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#8E6BFF);border-radius:99px;transition:width .4s}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:6px;scrollbar-width:thin}
+.tabs button{flex:0 0 auto;border:2px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font:inherit;font-size:14px;font-weight:900;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs button.ok:not(.on){border-color:#9BDCC9;color:var(--good);background:#F0FBF7}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 2px 0 var(--line),0 8px 24px rgba(34,43,69,.06);margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:21px;font-weight:900}
+.card h3{margin:18px 0 6px;font-size:16px;font-weight:900}
+.lead{color:var(--muted);font-weight:700;font-size:14px;margin:0 0 10px}
+p{margin:8px 0}
+.note{background:var(--soft);border-left:5px solid var(--acc);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:15px}
+.note.warn{background:#FFF3EC;border-left-color:var(--acc2)}
+.note.good{background:#EFFAF6;border-left-color:var(--good)}
+.btn{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;background:var(--acc);color:#fff;box-shadow:0 3px 0 #3550C7}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #3550C7}
+.btn.ghost{background:#E8EDFF;color:var(--ink);box-shadow:0 3px 0 #CBD5F5}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.sent{font-size:20px;font-weight:900;padding:14px 16px;background:#F7F9FF;border:2px dashed #C5D0F2;border-radius:14px;margin:10px 0;white-space:pre-wrap}
+.sent .blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--acc);text-align:center;color:var(--acc)}
+.sent.code,.qt.code{font-family:Consolas,"Courier New",monospace;font-size:16px;background:#1F2638;color:#E6ECFF;border-color:#1F2638}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.opt{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer;text-align:left}
+.opt:hover:not(:disabled){border-color:var(--acc);background:#F5F8FF}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--good);background:#E6F8F1}
+.opt.wrong{border-color:var(--warn);background:#FDECE9}
+.opt.mine{outline:3px solid #B9C7FF}
+.bars{display:grid;gap:6px;margin:10px 0}
+.bar{display:grid;grid-template-columns:5.5em 1fr 3.2em;gap:8px;align-items:center;font-weight:800;font-size:14px}
+.bar .t{height:22px;background:#EEF1FA;border-radius:8px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:#9DB1FF;border-radius:8px;transition:width .5s}
+.bar.top .t i{background:var(--acc)}
+.bar.me .l::after{content:" ← 你";color:var(--acc2)}
+.bar .p{text-align:right;color:var(--muted)}
+.q{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
+.q .qt{font-weight:800;white-space:pre-wrap;margin:4px 0}
+.qt.code{padding:10px 12px;border-radius:10px;font-weight:600}
+.tag{display:inline-block;background:var(--soft);color:var(--acc);border-radius:99px;padding:1px 10px;font-size:12.5px;font-weight:900}
+.exp{margin-top:8px;padding:10px 12px;border-radius:12px;background:#F7F9FF;font-size:14.5px}
+.exp b.g{color:var(--good)}.exp b.r{color:var(--warn)}
+.tokens{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.tok{border-radius:8px;padding:3px 8px;font-weight:800;font-size:16px;white-space:pre;position:relative;border:2px solid rgba(0,0,0,.08)}
+.tok small{display:block;font-size:10.5px;color:#5b6483;font-weight:700;text-align:center}
+.stat{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.stat div{background:var(--soft);border-radius:12px;padding:6px 12px;font-size:13.5px;font-weight:800;color:var(--muted)}
+.stat b{display:block;font-size:20px;color:var(--ink)}
+textarea,input[type=text]{font:inherit;font-size:16px;width:100%;border:2px solid var(--line);border-radius:12px;padding:9px 11px;background:#FBFCFF;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.out{background:#F7F9FF;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:18px;font-weight:700;min-height:3.4em;word-break:break-all}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pill{background:#fff;border:2px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:800;font-size:14px}
+.pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.abil{display:grid;gap:6px;margin:10px 0}
+.ab{display:grid;grid-template-columns:9.5em 1fr 3em;gap:8px;align-items:center;font-size:14px;font-weight:800}
+.ab .t{height:18px;background:#EEF1FA;border-radius:8px;overflow:hidden}
+.ab .t i{display:block;height:100%;background:#C5CCE4;border-radius:8px}
+.ab.on .t i{background:var(--good)}
+.ab.on span:first-child::after{content:" 解鎖";color:var(--good);font-size:12px}
+.ab .v{text-align:right;color:var(--muted)}
+svg.chart{width:100%;height:auto;background:#FBFCFF;border:2px solid var(--line);border-radius:14px}
+.done-bar{margin-top:14px;padding:12px 14px;border-radius:14px;background:#EFFAF6;border:2px solid #9BDCC9;font-weight:800;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.chain{display:grid;gap:8px;margin:10px 0;counter-reset:s}
+.chain div{display:grid;grid-template-columns:2.2em 1fr;gap:10px;align-items:start;background:#F7F9FF;border-radius:14px;padding:10px 12px;font-size:15px}
+.chain div::before{counter-increment:s;content:counter(s);background:var(--acc);color:#fff;border-radius:50%;width:2em;height:2em;display:grid;place-items:center;font-weight:900}
+.cert{text-align:center;border:3px dashed var(--acc);border-radius:20px;padding:18px;margin:12px 0;background:linear-gradient(135deg,#F4F7FF,#FFF6F0)}
+.cert b{font-size:22px}
+code{background:#EEF1FA;border-radius:6px;padding:1px 6px;font-size:.92em}
+.portal-foot{text-align:center;color:#6F7894;font:13px/1.6 system-ui,"Noto Sans TC",sans-serif;padding:8px 16px 36px}.portal-foot a{display:inline-block;padding:12px 4px;color:#6F7894;text-decoration:none}.portal-foot svg{display:inline-block}.portal-foot a:hover,.portal-foot a:focus-visible{text-decoration:underline;outline:none}
+@media(max-width:560px){.bar{grid-template-columns:4.6em 1fr 3em}.ab{grid-template-columns:7.5em 1fr 2.6em}.sent{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI 猜字大冒險</h1>
+    <p>只靠「猜下一個字」，AI 為什麼能寫程式、做推理、還能安慰人？跟著六個小關卡自己玩一遍。</p>
+  </header>
+  <div class="prog"><i id="progBar" style="width:0"></i></div>
+  <nav class="tabs" id="tabs" aria-label="關卡"></nav>
+  <main id="stage"></main>
+</div>
+<footer class="portal-foot"><a href="../"><svg viewBox="0 0 32 32" width="1.15em" height="1.15em" aria-hidden="true" focusable="false" style="vertical-align:-.2em"><path d="M10 11 V8 Q10 5 13 5 H19 Q22 5 22 8 V11" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="11" width="26" height="16" rx="3" fill="#E6325F" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 18 H29" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="12.5" y="15.5" width="7" height="5.5" rx="1.5" fill="#FFD60A" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> 回工具箱</a>・<a href="../wish/#new">想要新功能？來許願</a><br><small>你的紀錄只存在這台裝置的瀏覽器裡，換手機、換瀏覽器或清除瀏覽資料就會不見。</small><br><small>© 2025–2026 Vera-go 版權所有，請勿複製程式碼或圖案</small></footer>
+<script src="../assets/backup.js"></script>
+<script>
+/* =========================================================
+   AI 猜字大冒險
+   第 1 關 你當 AI：猜下一個詞，看機率（還有溫度）
+   第 2 關 token：AI 看到的不是字，是切好的小片段
+   第 3 關 猜得準要有本事：算術、推理、程式、心思、情緒
+   第 4 關 猜字實驗室：真的用「查表」猜字，看看極限在哪
+   第 5 關 規模與湧現：模型變大，能力怎麼出現
+   第 6 關 真偽擂台：AI 的迷思與限制
+   總整理 把整條因果串起來
+   ※ 機率、能力曲線都是為了說明而做的示意，不是真實測量。
+   進度只存在瀏覽器（localStorage：ai.v1）。
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const KEY = "ai.v1";
+const LV = [
+  {n:1, name:"你當 AI"}, {n:2, name:"token"}, {n:3, name:"猜準的本事"}, {n:4, name:"猜字實驗室"}, {n:5, name:"規模與湧現"}, {n:6, name:"真偽擂台"}
+];
+let S = {done:{}, score:{}};
+try{ const r = JSON.parse(localStorage.getItem(KEY) || "null"); if(r && r.done) S = r; }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+let cur = 1;           // 1~6 關，7 = 總整理
+const run = {};        // 每一關進行中的暫存狀態
+
+// ---------- 分頁 ----------
+function renderTabs(){
+  $("#tabs").innerHTML = LV.map(l => `<button data-go="${l.n}" class="${cur === l.n ? "on" : ""} ${S.done[l.n] ? "ok" : ""}">${S.done[l.n] ? "✓ " : ""}${l.n}　${l.name}</button>`).join("")
+    + `<button data-go="7" class="${cur === 7 ? "on" : ""}">總整理</button>`;
+  const n = LV.filter(l => S.done[l.n]).length;
+  $("#progBar").style.width = (n / LV.length * 100) + "%";
+  const on = $("#tabs .on"); if(on && on.scrollIntoView) on.scrollIntoView({block:"nearest", inline:"center"});
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"); if(!g) return;
+  go(+g.dataset.go);
+});
+function go(n){ cur = n; render(); window.scrollTo({top:0, behavior:"smooth"}); }
+function render(){
+  renderTabs();
+  const fn = [null, lv1, lv2, lv3, lv4, lv5, lv6, lv7][cur];
+  fn();
+}
+function complete(lv, got, total){
+  const first = !S.done[lv];
+  S.done[lv] = true; S.score[lv] = Math.max((S.score[lv] || 0), got); S.total = S.total || {}; S.total[lv] = total; save();
+  renderTabs();
+  const box = $("#doneBox"); if(!box) return;
+  const next = lv < 6 ? `<button class="btn" data-go="${lv + 1}">下一關 →</button>` : `<button class="btn" data-go="7">看總整理 →</button>`;
+  box.innerHTML = `<div class="done-bar"><span>${first ? "過關！" : "已完成。"}這一關第一次就答對 ${got} / ${total} 題。</span>${next}</div>`;
+  box.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
+const doneSlot = lv => `<div id="doneBox">${S.done[lv] ? `<div class="done-bar"><span>這一關已經過了（最佳：${S.score[lv] || 0} / ${(S.total || {})[lv] || "?"}），可以重玩，也可以往下走。</span>${lv < 6 ? `<button class="btn" data-go="${lv + 1}">下一關 →</button>` : `<button class="btn" data-go="7">看總整理 →</button>`}</div>` : ""}</div>`;
+
+// ---------- 共用：選擇題 ----------
+function quizHTML(qs, lv){
+  return qs.map((q, qi) => {
+    const order = shuffle(q.o.map((_, i) => i));
+    return `<div class="q" data-lv="${lv}" data-q="${qi}">${q.tag ? `<span class="tag">${esc(q.tag)}</span>` : ""}<div class="qt ${q.code ? "code" : ""}">${esc(q.t)}</div><div class="opts">${order.map(oi => `<button class="opt" data-o="${oi}">${esc(q.o[oi])}</button>`).join("")}</div><div class="exp" hidden></div></div>`;
+  }).join("");
+}
+function bindQuiz(qs, lv, after){
+  run["q" + lv] = {got:0, n:0};
+  document.querySelectorAll(`.q[data-lv="${lv}"]`).forEach(card => {
+    card.addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if(!b || card.dataset.done) return;
+      card.dataset.done = 1;
+      const q = qs[+card.dataset.q], o = +b.dataset.o, ok = o === q.a, st = run["q" + lv];
+      card.querySelectorAll(".opt").forEach(x => { x.disabled = true; if(+x.dataset.o === q.a) x.classList.add("right"); });
+      if(!ok) b.classList.add("wrong");
+      const ex = card.querySelector(".exp"); ex.hidden = false;
+      ex.innerHTML = (ok ? `<b class="g">答對了！</b>` : `<b class="r">差一點。</b>`) + esc(q.e);
+      if(ok) st.got++; st.n++;
+      if(st.n === qs.length){ complete(lv, st.got, qs.length); if(after) after(); }
+    });
+  });
+}
+
+// =========================================================
+// 第 1 關：你當 AI
+// =========================================================
+const L1 = [
+  {pre:"今天天氣很好，我們一起去", o:[["公園",35],["海邊",25],["吃飯",20],["學校",18],["火星",2]], why:"前文沒有說很多，所以可以接的詞很多，機率分得很散。AI 不是只想一個答案，而是替每個可能的詞都打一個機率。"},
+  {pre:"床前明月光，疑是地上", o:[["霜",96],["雪",2],["水",1],["光",1]], why:"這首詩 AI 讀過太多次了，答案幾乎只剩一個。前文線索越明確，機率就越集中。"},
+  {pre:"我肚子好餓，晚餐想吃", o:[["火鍋",30],["牛肉麵",25],["便當",24],["水餃",20],["石頭",1]], why:"合理的答案不只一個。注意「石頭」還是有一點點機率，因為 AI 不是在背答案，而是在算每個詞有多合理。"},
+  {pre:"2 + 2 =", o:[["4",97],["5",1],["22",1],["3",1]], why:"算術題的前文幾乎決定了答案。要把這種題猜準，光靠背不夠，後面第 3 關會再回來談。"},
+  {pre:"台灣的首都是", o:[["台北",90],["台中",4],["高雄",4],["東京",1],["巴黎",1]], why:"AI 沒有「查資料」的動作，答案是從訓練時讀過的大量文字學來的。所以它大多答對，但偶爾也會冒出錯的選項。"}
+];
+function lv1(){
+  run.l1 = {i:0, got:0, picked:null, order:L1.map(q => shuffle(q.o.map((_, i) => i)))};
+  $("#stage").innerHTML = `<div class="card"><h2>第 1 關　你當 AI</h2><p class="lead">AI 的工作只有一件事：看前面的字，猜下一個。</p>
+  <div class="note">先想一個你每天都在用的東西：手機輸入法打字時，上面會跳出「下一個你可能要打的詞」。聊天 AI 的核心就是這個動作，只是它讀過的文字多非常多、猜得也準非常多。</div>
+  <div id="l1box"></div></div>
+  <div class="card" id="l1lab" hidden></div>${doneSlot(1)}`;
+  l1Q();
+}
+function l1Q(){
+  const st = run.l1;
+  if(st.i >= L1.length){ l1End(); return; }
+  const q = L1[st.i];
+  $("#l1box").innerHTML = `<div class="tag">第 ${st.i + 1} / ${L1.length} 題</div>
+  <p><b>你覺得 AI 最可能接哪一個？</b>（猜 AI 給最高機率的那個）</p>
+  <div class="sent">${esc(q.pre)}<span class="blank">＿＿</span></div>
+  <div class="opts" id="l1o">${st.order[st.i].map(oi => `<button class="opt" data-o="${oi}">${esc(q.o[oi][0])}</button>`).join("")}</div><div id="l1r"></div>`;
+  $("#l1o").onclick = e => {
+    const b = e.target.closest(".opt"); if(!b || st.picked !== null) return;
+    st.picked = +b.dataset.o;
+    const top = q.o.reduce((m, x, i) => x[1] > q.o[m][1] ? i : m, 0);
+    const ok = st.picked === top; if(ok) st.got++;
+    const sorted = q.o.map((x, i) => ({w:x[0], p:x[1], i})).sort((a, b) => b.p - a.p);
+    document.querySelectorAll("#l1o .opt").forEach(x => x.disabled = true);
+    $("#l1r").innerHTML = `<div class="bars">${sorted.map(x => `<div class="bar ${x.i === top ? "top" : ""} ${x.i === st.picked ? "me" : ""}"><span class="l">${esc(x.w)}</span><span class="t"><i style="width:${x.p}%"></i></span><span class="p">${x.p}%</span></div>`).join("")}</div>
+    <div class="note ${ok ? "good" : ""}"><b>${ok ? "猜中了！" : "AI 最看好的是「" + esc(q.o[top][0]) + "」。"}</b>${esc(q.why)}</div>
+    <button class="btn" id="l1n">${st.i + 1 < L1.length ? "下一題 →" : "看結果 →"}</button>`;
+    $("#l1n").onclick = () => { st.i++; st.picked = null; l1Q(); };
+  };
+}
+function l1End(){
+  const st = run.l1;
+  $("#l1box").innerHTML = `<div class="note good"><b>你猜中 ${st.got} / ${L1.length} 題。</b>不管猜中幾題，你剛剛做的事就是 AI 一直在做的事：看前文、替每個可能的下一個詞估機率。</div>
+  <p>那 AI 最後到底會選哪一個？它會依機率<b>抽一個</b>。所以同一句話問兩次，可能得到不同的接法。來試試看，還可以調「溫度」：</p>`;
+  complete(1, st.got, L1.length);
+  const lab = $("#l1lab"); lab.hidden = false;
+  lab.innerHTML = `<h2>溫度實驗</h2><p class="lead">溫度低 = 保守，永遠選最有把握的；溫度高 = 愛冒險，冷門的詞也有機會。</p>
+  <div class="pills" id="l1s">${L1.map((q, i) => `<button class="pill ${i === 0 ? "on" : ""}" data-i="${i}">${esc(q.pre)}</button>`).join("")}</div>
+  <label>溫度：<b id="tv">1.0</b><input type="range" id="temp" min="0.2" max="3" step="0.1" value="1"></label>
+  <div class="row"><button class="btn" id="l1go">讓 AI 接 12 次</button></div><div id="l1res" class="out">按一下按鈕看看。</div>`;
+  let si = 0;
+  $("#l1s").onclick = e => { const p = e.target.closest(".pill"); if(!p) return; si = +p.dataset.i; document.querySelectorAll("#l1s .pill").forEach(x => x.classList.toggle("on", x === p)); };
+  $("#temp").oninput = e => $("#tv").textContent = (+e.target.value).toFixed(1);
+  $("#l1go").onclick = () => {
+    const q = L1[si], T = +$("#temp").value;
+    const w = q.o.map(x => Math.pow(x[1] / 100, 1 / T)), sum = w.reduce((a, b) => a + b, 0), cnt = q.o.map(() => 0);
+    for(let k = 0; k < 12; k++){ let r = Math.random() * sum, j = 0; while(j < w.length - 1 && r >= w[j]){ r -= w[j]; j++; } cnt[j]++; }
+    $("#l1res").innerHTML = `${esc(q.pre)}……<br>` + q.o.map((x, i) => cnt[i] ? `<span class="pill">${esc(x[0])} ×${cnt[i]}</span> ` : "").join("") +
+      `<div class="lead" style="margin-top:6px;font-weight:600">${T < 0.6 ? "溫度很低：幾乎每次都選同一個，很穩，但很無聊。" : T > 1.8 ? "溫度很高：冷門的詞也常被抽中，有創意，也容易胡說八道。" : "溫度適中：大多選合理的，偶爾來點變化。"}</div>`;
+  };
+}
+
+// =========================================================
+// 第 2 關：token
+// =========================================================
+const ZH_WORDS = ["人工智慧","為什麼","我們","今天","天氣","學校","老師","同學","喜歡","因為","所以","可以","電腦","朋友","開心","難過","謝謝","什麼","明天","昨天","學習","語言","模型","預測"];
+const SUF = ["ing","tion","ness","able","ment","ed","ly","er","es","s"], PRE = ["un","re","pre","dis"];
+function tokenize(s){
+  const out = [];
+  const re = /\s?[A-Za-z]+|\d{1,3}|\s+|[\s\S]/gu;
+  let i = 0;
+  while(i < s.length){
+    const zh = ZH_WORDS.filter(w => s.startsWith(w, i)).sort((a, b) => b.length - a.length)[0];
+    if(zh){ out.push(zh); i += zh.length; continue; }
+    re.lastIndex = i; const m = re.exec(s); const t = m[0]; i += t.length;
+    if(/^\s?[A-Za-z]+$/.test(t)){
+      const sp = t.startsWith(" ") ? " " : "", w = t.trim();
+      if(w.length <= 5){ out.push(t); continue; }
+      let rest = w, head = [], tail = [];
+      const p = PRE.find(x => rest.toLowerCase().startsWith(x) && rest.length - x.length >= 3); if(p){ head.push(rest.slice(0, p.length)); rest = rest.slice(p.length); }
+      const sf = SUF.find(x => rest.toLowerCase().endsWith(x) && rest.length - x.length >= 3); if(sf){ tail.unshift(rest.slice(-sf.length)); rest = rest.slice(0, -sf.length); }
+      const mid = []; for(let k = 0; k < rest.length; k += 5) mid.push(rest.slice(k, k + 5));
+      const parts = [...head, ...mid, ...tail]; parts[0] = sp + parts[0]; out.push(...parts);
+    } else out.push(t);
+  }
+  return out;
+}
+const tokId = t => { let h = 7; for(const c of t) h = (h * 31 + c.codePointAt(0)) % 50257; return h; };
+const TOKC = ["#DCE6FF","#FFE3D3","#DDF5EA","#F3E1FF","#FFF2BF","#D9F1FA"];
+const Q2 = [
+  {tag:"概念", t:"AI 讀文字時，最小的處理單位叫什麼？", o:["一個英文字母","一個 token（可能是一個字、一個詞，或詞的一部分）","一整句話"], a:1, e:"文字會先被切成 token 再處理。切法由「分詞器」決定，常見的詞整個是一塊，罕見的詞會被切成好幾塊。"},
+  {tag:"概念", t:"為什麼每個 token 都要有一個編號？", o:["因為電腦只能算數字，編號才能再變成一串數字去運算","因為編號越大代表越重要","因為這樣比較好看"], a:0, e:"AI 的運算全是數字。token 先變成編號，再變成一長串數字（向量），之後所有「猜下一個」都是對這些數字做計算。"},
+  {tag:"小謎團", t:"有些 AI 被問「strawberry 裡面有幾個 r」會答錯。最可能的原因是？", o:["它不認識英文","它看到的是 token 片段，不是一個一個字母","它故意搗蛋"], a:1, e:"AI 看到的可能是「straw」「berry」這樣的片段，並沒有一個一個字母排好給它數。這提醒我們：AI 的「看」和人的「看」不一樣。"}
+];
+function lv2(){
+  $("#stage").innerHTML = `<div class="card"><h2>第 2 關　token：AI 眼中的文字</h2><p class="lead">AI 不是一個字一個字讀，而是把文字切成 token 再讀。</p>
+  <p>在下面打一段話（中文、英文、數字都可以），看看它會被切成幾塊。每一塊下面的小數字是它的編號。</p>
+  <textarea id="tin" rows="3" placeholder="打點什麼⋯⋯">今天天氣很好，I like unbelievable adventures! 我們一起學習人工智慧。</textarea>
+  <div class="stat"><div>字元數<b id="sc">0</b></div><div>token 數<b id="st">0</b></div></div>
+  <div class="tokens" id="tk"></div>
+  <div class="note warn">這是為了教學做的<b>簡化版</b>切法。真正的 AI 各有各的分詞器，切出來的結果會不一樣，編號也是亂編的示意。</div>
+  <h3>試試看</h3><p class="lead">打一個很長很罕見的英文字，和一個常見的短字，比較一下切成幾塊。</p>
+  <h3>小測驗</h3>${quizHTML(Q2, 2)}</div>${doneSlot(2)}`;
+  const upd = () => {
+    const v = $("#tin").value.slice(0, 300), ts = tokenize(v);
+    $("#sc").textContent = [...v].length; $("#st").textContent = ts.length;
+    $("#tk").innerHTML = ts.map((t, i) => `<span class="tok" style="background:${TOKC[i % TOKC.length]}">${esc(t.replace(/\n/g, "↵"))}<small>${tokId(t)}</small></span>`).join("");
+  };
+  $("#tin").oninput = upd; upd();
+  bindQuiz(Q2, 2);
+}
+
+// =========================================================
+// 第 3 關：猜準的本事
+// =========================================================
+const Q3 = [
+  {tag:"需要：算術", t:"小明有 37 顆糖，朋友又給他 45 顆。\n所以小明現在有 37 + 45 =", o:["82","72","81","92"], a:0, e:"這種題目的數字組合多到背不完。要穩定猜對，AI 得在訓練中學到「個位相加、進位」這類規則。猜字猜到最後，逼它學會了算術的做法。"},
+  {tag:"需要：推理", t:"嫌犯只有三個人：園丁、廚師、女僕。\n偵探排除了園丁，也排除了廚師，所以凶手是", o:["女僕","園丁","廚師","管家"], a:0, e:"答案沒有寫在前文裡，是要「排除」才得到的。猜得準的 AI，內部得學會「從條件推出結論」這個模式。"},
+  {tag:"需要：讀懂程式", code:true, t:"for i in range(3):\n    print(i)\n\n# 這段程式會依序印出 0、1、", o:["2","3","1","4"], a:0, e:"range(3) 是 0、1、2。要猜對，就得「在腦中執行」程式。大量程式碼文字裡，猜準下一個符號常常等於理解程式在做什麼。"},
+  {tag:"需要：推測別人的想法", t:"小美把巧克力放進抽屜後出門。她不在的時候，哥哥偷偷把巧克力搬到冰箱。\n小美回來想吃巧克力，她會先去開", o:["抽屜","冰箱","書包","浴室"], a:0, e:"小美不知道巧克力被搬走了，所以她會去她「以為」的地方找。要猜對，就得分清楚「事實」和「某個人腦中以為的事」，這是心理學的『心智理論』。"},
+  {tag:"需要：理解情緒", t:"小安考試考砸了，一臉沮喪。好朋友小語拍拍他的肩膀，說：", o:["沒關係，一次沒考好不代表什麼，我陪你看看哪裡可以改進。","哈哈，你好廢喔。","今天晚餐吃什麼？","請輸入你的密碼。"], a:0, e:"人類寫了無數的故事、對話、安慰的話。要把這些文字猜準，就得學會「難過的人需要什麼樣的回應」。這就是它看起來懂情緒的來源。"}
+];
+function lv3(){
+  $("#stage").innerHTML = `<div class="card"><h2>第 3 關　為什麼猜得準，需要真本事？</h2><p class="lead">這一關是整個問題的核心。</p>
+  <div class="note">下面五題都只是「猜下一段字」，跟前面一樣。但你會發現：<b>想猜對，你自己也得動用不同的本事</b>。AI 也一樣。</div>
+  ${quizHTML(Q3, 3)}
+  <div id="l3sum" hidden>
+    <h3>所以，為什麼只猜下一個字，卻學會這麼多？</h3>
+    <div class="note good"><b>因為文字是人類思考的紀錄。</b>算式、推理、程式、故事、安慰的話，都是人用腦「做出來」的結果。AI 在訓練時被要求把這些文字猜準，單靠死背猜不準（句子組合太多了），最有效率的辦法，就是<b>學會產生這些文字背後的規則</b>：加法怎麼算、推理怎麼推、人在想什麼。</div>
+    <div class="note warn"><b>兩個提醒：</b>① 這些本事不是有人手把手教的，是模型在訓練中為了猜準而「被逼」學出來的。② 「學到規則」不等於每次都對。後面的關卡會談 AI 的極限。</div>
+  </div></div>${doneSlot(3)}`;
+  bindQuiz(Q3, 3, () => { $("#l3sum").hidden = false; });
+}
+
+// =========================================================
+// 第 4 關：猜字實驗室（字元層級的查表模型）
+// =========================================================
+const CORPUS = "今天早上我走進教室，同學們都在聊天。老師走進教室，大家都坐好了。今天的第一堂課是數學，老師說今天要學新的公式。我很喜歡數學，因為解開題目的時候很開心。下課以後，我和同學一起去操場打球。操場上有很多人，大家都玩得很開心。中午我們一起吃便當，同學說今天的便當很好吃。下午的第一堂課是英文，老師說今天要考單字。我昨天有背單字，所以我一點也不緊張。放學以後，我和同學一起走路回家，路上聊著今天發生的事。回到家，媽媽問我今天過得好不好，我說今天過得很開心。明天是週末，我想和同學一起去圖書館看書。圖書館裡很安靜，大家都在認真讀書。我找到一本很有趣的書，看得很開心。";
+const tabCache = {};
+function table(n){
+  if(tabCache[n]) return tabCache[n];
+  const m = new Map();
+  for(let i = 0; i + n < CORPUS.length; i++){ const c = CORPUS.slice(i, i + n); if(!m.has(c)) m.set(c, []); m.get(c).push(CORPUS[i + n]); }
+  return tabCache[n] = m;
+}
+function genText(n, len){
+  const t = table(n), starts = [0]; for(let i = 0; i < CORPUS.length - n; i++) if(CORPUS[i] === "。") starts.push(i + 1);
+  const s = starts[Math.floor(Math.random() * starts.length)];
+  let out = CORPUS.slice(s, s + n), ctx = out, ended = false;
+  while(out.length < len){
+    const arr = t.get(ctx); if(!arr){ ended = true; break; }
+    out += arr[Math.floor(Math.random() * arr.length)]; ctx = out.slice(-n);
+  }
+  return {out, ended};
+}
+function copyRate(out){ if(out.length < 7) return 0; let k = 0, tot = 0; for(let j = 6; j <= out.length; j++){ tot++; if(CORPUS.includes(out.slice(j - 6, j))) k++; } return Math.round(k / tot * 100); }
+const Q4 = [
+  {tag:"觀察", t:"階數（看前面幾個字）越大，輸出為什麼越像原文？", o:["因為前文越長，符合的片段越少，常常只剩一種接法，就變成照抄","因為電腦突然變聰明了","因為隨機的機率變高了"], a:0, e:"階數大時，「看過這樣前文」的情況很少，每個前文往往只對到原文裡的一個位置，所以只能照抄。階數小時什麼都能接，但接得亂七八糟。"},
+  {tag:"限制", t:"這種「查表」方法遇到「從沒看過的前文」會怎樣？", o:["會卡住，因為表裡沒有這一列","會自動想出新答案","會答得更準"], a:0, e:"查表只能處理看過的。真正的 AI（神經網路）不是死記表格，而是把規則壓縮進一大堆數字，所以遇到沒看過的句子也能靠「類推」接下去。這就是它比查表強的地方。"},
+  {tag:"想一想", t:"如果要用查表法做到像真正的聊天 AI 那麼流暢，會遇到什麼問題？", o:["前文組合多到天文數字，表根本存不下，也永遠看不全","電腦不能存這麼多文字","不會有任何問題"], a:0, e:"光是一句 30 個字的前文，可能的組合就多到宇宙都裝不下。所以必須「壓縮」：用有限的參數學出規則，而不是存每一種情況。這正是神經網路在做的事。"}
+];
+function lv4(){
+  run.l4 = {orders:new Set()};
+  $("#stage").innerHTML = `<div class="card"><h2>第 4 關　猜字實驗室</h2><p class="lead">先親手做一個最土炮的「猜下一個字」機器：只靠查表。</p>
+  <p>下面有一小段課文（約 300 字）。機器的做法：<b>往前看 n 個字，去課文裡找「前面出現過同樣 n 個字的地方」，看後面接了什麼字，隨機挑一個</b>。n 叫「階數」。</p>
+  <details class="note"><summary><b>看原始課文</b></summary><p>${esc(CORPUS)}</p></details>
+  <label>階數 n（往前看幾個字）：<b id="nv">2</b><input type="range" id="nord" min="1" max="6" step="1" value="2"></label>
+  <div class="row"><button class="btn" id="gen">產生一段文字</button></div>
+  <div class="out" id="gout">按「產生一段文字」。先試 n = 1，再慢慢加大。</div>
+  <div class="stat"><div>查表有幾列<b id="ts">–</b></div><div>跟原文一模一樣的比例<b id="cr">–</b></div></div>
+  <h3>換你出題：它遇到沒看過的前文會怎樣？</h3>
+  <p class="lead">在下面打一句話開頭，看機器用目前的 n 怎麼接下去。</p>
+  <input type="text" id="pre" value="我今天在" maxlength="30">
+  <div class="row"><button class="btn ghost" id="try">看它怎麼接</button></div><div id="tres"></div>
+  <h3>小測驗</h3><p class="lead">先把階數調到 3 種以上，各產生一次，再來做題。</p>
+  <div id="q4box"></div></div>${doneSlot(4)}`;
+  const upd = () => { $("#nv").textContent = $("#nord").value; };
+  $("#nord").oninput = upd;
+  $("#gen").onclick = () => {
+    const n = +$("#nord").value, r = genText(n, 70);
+    $("#gout").innerHTML = esc(r.out) + (r.ended ? `<div class="lead" style="font-weight:600">（走到課文結尾，接不下去，停了）</div>` : "");
+    $("#ts").textContent = table(n).size; $("#cr").textContent = copyRate(r.out) + "%";
+    run.l4.orders.add(n);
+    if(run.l4.orders.size >= 3 && !$("#q4box").innerHTML){ $("#q4box").innerHTML = quizHTML(Q4, 4); bindQuiz(Q4, 4); }
+  };
+  $("#try").onclick = () => {
+    const n = +$("#nord").value, pre = $("#pre").value, box = $("#tres");
+    if([...pre].length < n){ box.innerHTML = `<div class="note warn">這句話只有 ${[...pre].length} 個字，不夠機器往前看 ${n} 個字。</div>`; return; }
+    const ctx = pre.slice(-n), arr = table(n).get(ctx);
+    if(!arr){ box.innerHTML = `<div class="note warn"><b>卡住了！</b>課文裡從來沒出現過「${esc(ctx)}」，表裡沒有這一列，機器完全不知道要接什麼。真正的 AI 不會這樣，它能靠學到的規則類推。</div>`; return; }
+    const cnt = {}; arr.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
+    const list = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+    box.innerHTML = `<div class="note good">課文裡「${esc(ctx)}」後面出現過的字，這就是機器手上的「機率表」：</div><div class="bars">${list.slice(0, 6).map(([c, k]) => `<div class="bar ${k === list[0][1] ? "top" : ""}"><span class="l">${esc(c)}</span><span class="t"><i style="width:${Math.round(k / arr.length * 100)}%"></i></span><span class="p">${Math.round(k / arr.length * 100)}%</span></div>`).join("")}</div>`;
+  };
+}
+
+// =========================================================
+// 第 5 關：規模與湧現
+// =========================================================
+const AB = [
+  {n:"拼字、文法通順", x0:7.2}, {n:"常識問答", x0:8.8}, {n:"多位數加法", x0:9.6}, {n:"寫簡單程式", x0:10.0}, {n:"多步驟推理", x0:10.4}, {n:"推測別人的想法", x0:10.8}
+];
+const sig = (x, x0) => 1 / (1 + Math.exp(-(x - x0) * 2));
+const Q5 = [
+  {tag:"看圖", t:"把評分方式從「部分答對也給分」改成「整題全對才給分」後，曲線看起來有什麼變化？", o:["在某個大小之前幾乎是 0，然後突然冒起來，看起來像「忽然學會」","曲線完全一樣","曲線變得更平緩"], a:0, e:"全對的機率是每一小步的機率連乘，所以前期低到看不見，後期才快速上升，看起來像突然出現的能力。"},
+  {tag:"爭論", t:"關於「湧現」（模型變大後突然出現新能力），目前比較誠實的說法是？", o:["科學家還在爭論：有些是真的突然出現，有些可能只是評分方式造成的錯覺","已經完全證明，能力一定會突然出現","已經完全證明，那都是錯覺"], a:0, e:"有研究指出許多「湧現」在換成連續評分後變得平滑，也有人認為某些複雜能力真的有門檻。這是現在進行中的研究，不要被「突然變聰明」的標題騙了。"},
+  {tag:"想一想", t:"為什麼模型「變大」（更多參數、更多資料、更多訓練）會讓猜字更準？", o:["有更大的容量把規則壓縮進去，也看過更多樣的文字","因為它的螢幕比較大","因為它背下了所有答案"], a:0, e:"參數像是容量，資料像是見識。容量夠大、見識夠多，才學得起較複雜的規則（像多步推理），而不只是表面的詞語搭配。"}
+];
+function lv5(){
+  run.l5 = {x:7, ab:4, exact:true};
+  $("#stage").innerHTML = `<div class="card"><h2>第 5 關　規模變大，會發生什麼事？</h2><p class="lead">同樣是猜下一個字，模型越大、讀得越多，猜得越準，本事也越多。</p>
+  <div class="note warn">這一關的曲線是<b>為了說明而畫的示意圖</b>，不是真實測量的數字。</div>
+  <label>模型大小（參數量）：<b id="px">–</b><input type="range" id="size" min="6" max="12" step="0.05" value="7"></label>
+  <div class="pills" id="metric"><button class="pill on" data-m="exact">評分：整題全對才給分</button><button class="pill" data-m="part">評分：部分答對也給分</button></div>
+  <div id="chart"></div>
+  <p class="lead">點下面的能力，看它的曲線：</p><div class="pills" id="abs"></div>
+  <div class="abil" id="abil"></div>
+  <h3>小測驗</h3>${quizHTML(Q5, 5)}</div>${doneSlot(5)}`;
+  const draw = () => {
+    const s = run.l5, a = AB[s.ab], W = 600, H = 250, L = 40, R = 14, T = 12, B = 34;
+    const X = x => L + (x - 6) / 6 * (W - L - R), Y = y => T + (1 - y) * (H - T - B);
+    const f = (x, ex) => ex ? Math.pow(sig(x, a.x0), 6) : sig(x, a.x0);
+    const path = ex => { let d = ""; for(let x = 6; x <= 12.001; x += 0.1) d += (d ? "L" : "M") + X(x).toFixed(1) + " " + Y(f(x, ex)).toFixed(1); return d; };
+    let ticks = ""; for(let x = 6; x <= 12; x++) ticks += `<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${H - B}" stroke="#E4EAF8"/><text x="${X(x)}" y="${H - 14}" text-anchor="middle" font-size="11" fill="#6F7894">${["100萬","1000萬","1億","10億","100億","1000億","1兆"][x - 6]}</text>`;
+    let yt = ""; [0, .5, 1].forEach(y => yt += `<line x1="${L}" y1="${Y(y)}" x2="${W - R}" y2="${Y(y)}" stroke="#E4EAF8"/><text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end" font-size="11" fill="#6F7894">${y * 100}%</text>`);
+    const cur = f(s.x, s.exact);
+    $("#chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="能力與模型大小的示意曲線">${yt}${ticks}
+      <path d="${path(!s.exact)}" fill="none" stroke="#C5CCE4" stroke-width="2" stroke-dasharray="5 4"/>
+      <path d="${path(s.exact)}" fill="none" stroke="#4C6FFF" stroke-width="3.5"/>
+      <line x1="${X(s.x)}" y1="${T}" x2="${X(s.x)}" y2="${H - B}" stroke="#FF8A5B" stroke-width="2"/>
+      <circle cx="${X(s.x)}" cy="${Y(cur)}" r="6" fill="#FF8A5B" stroke="#fff" stroke-width="2"/>
+      <text x="${W - R}" y="${T + 12}" text-anchor="end" font-size="12" fill="#6F7894">${esc(a.n)}　（虛線是另一種評分法）</text></svg>`;
+    $("#px").textContent = fmtP(s.x);
+    $("#abil").innerHTML = AB.map(b => { const v = s.exact ? Math.pow(sig(s.x, b.x0), 6) : sig(s.x, b.x0); return `<div class="ab ${v >= .5 ? "on" : ""}"><span>${esc(b.n)}</span><span class="t"><i style="width:${Math.round(v * 100)}%"></i></span><span class="v">${Math.round(v * 100)}%</span></div>`; }).join("");
+    $("#abs").innerHTML = AB.map((b, i) => `<button class="pill ${i === s.ab ? "on" : ""}" data-a="${i}">${esc(b.n)}</button>`).join("");
+  };
+  function fmtP(x){ const v = Math.pow(10, x); if(v >= 1e12) return (v / 1e12).toFixed(1) + " 兆"; if(v >= 1e8) return (v / 1e8 >= 10 ? Math.round(v / 1e8) : (v / 1e8).toFixed(1)) + " 億"; return Math.round(v / 1e4) + " 萬"; }
+  $("#size").oninput = e => { run.l5.x = +e.target.value; draw(); };
+  $("#metric").onclick = e => { const b = e.target.closest(".pill"); if(!b) return; run.l5.exact = b.dataset.m === "exact"; document.querySelectorAll("#metric .pill").forEach(x => x.classList.toggle("on", x === b)); draw(); };
+  $("#abs").onclick = e => { const b = e.target.closest(".pill"); if(!b) return; run.l5.ab = +b.dataset.a; draw(); };
+  draw(); bindQuiz(Q5, 5);
+}
+
+// =========================================================
+// 第 6 關：真偽擂台
+// =========================================================
+const Q6 = [
+  {tag:"迷思 1", t:"有人說：「AI 回答問題，是去資料庫或網路上找出現成的答案貼給你。」這句話？", o:["大致不對：它是用訓練中學到的參數，一個 token 一個 token 算出來的（有些產品另外接了搜尋工具）","完全正確","只有中文才是這樣"], a:0, e:"預設的 AI 沒有「翻書」這個動作，答案是現場算出來的。這也是為什麼它可能寫出聽起來合理、實際上不存在的東西。"},
+  {tag:"迷思 2", t:"AI 講得很流利、很有自信，代表內容一定正確嗎？", o:["是，口氣這麼肯定不會錯","不一定。它可能「幻覺」，編出聽起來很合理但是錯的內容","只有數學會錯"], a:1, e:"AI 的目標是產生「合理的下一個詞」，而不是「保證為真」。流暢是它的強項，所以更要自己查證，特別是日期、人名、數字、引用出處。"},
+  {tag:"迷思 3", t:"AI 對你說「我懂你的心情」。最合理的看法是？", o:["它一定跟人類一樣有感覺","它學會了人類怎麼表達和回應情緒，所以能寫出貼心的話；至於它有沒有「感受」，科學界還沒有定論","它一定在騙人，那些話完全沒用"], a:1, e:"貼心的回應確實可能有幫助，但「說得出」不等於「經歷過」。遇到重大的心事，仍然要找信任的真人，像家人、朋友、老師或輔導老師。"},
+  {tag:"迷思 4", t:"今天的聊天 AI，只靠「預測下一個字」的訓練就變成這個樣子嗎？", o:["對，只有這一個步驟","不只。預訓練之後，通常還會用人類寫的示範和人類的偏好回饋再訓練，讓它更會照指示、更安全","不對，它是靠人工一條一條寫規則"], a:1, e:"預測下一個字（預訓練）打下基礎，之後的微調和回饋訓練，讓它從「會接龍」變成「好用的助手」。所以說「只靠猜字」是簡化版的說法。"},
+  {tag:"迷思 5", t:"同一個問題問兩次，AI 的答案可能不一樣，為什麼？", o:["因為它每次心情不同","因為它是依機率「抽」下一個 token，不一定每次選同一個","因為它壞掉了"], a:1, e:"第 1 關你玩過：溫度越高，越容易抽到不一樣的詞。所以重要的事不要只問一次就相信。"},
+  {tag:"終極題", t:"「AI 只是在預測下一個字，所以不可能真的會推理。」這句話的問題在哪？", o:["沒問題，預測就是死背","「目標很簡單」不等於「過程很簡單」。為了把字猜準，模型被逼著學到推理的規則；但它也可能出錯，不能盲目相信","問題在於 AI 其實完全不是預測"], a:1, e:"打個比方：演化的「目標」只是活下來、留下後代，卻長出了複雜的眼睛和大腦。猜字也是：目標簡單，為了做到而學會的東西卻很豐富。同時也要記得，這些本事有漏洞。"}
+];
+function lv6(){
+  $("#stage").innerHTML = `<div class="card"><h2>第 6 關　真偽擂台</h2><p class="lead">懂了原理，也要知道它的極限。判斷一下這些說法。</p>${quizHTML(Q6, 6)}</div>${doneSlot(6)}`;
+  bindQuiz(Q6, 6);
+}
+
+// =========================================================
+// 總整理
+// =========================================================
+function lv7(){
+  const n = LV.filter(l => S.done[l.n]).length, all = n === LV.length;
+  const got = LV.reduce((a, l) => a + (S.score[l.n] || 0), 0), tot = LV.reduce((a, l) => a + ((S.total || {})[l.n] || 0), 0);
+  $("#stage").innerHTML = `<div class="card"><h2>總整理：為什麼只猜下一個字，就會變聰明？</h2>
+  ${all ? `<div class="cert"><div>🎓</div><b>AI 猜字小博士</b><div>六個關卡全部完成${tot ? "，答題 " + got + " / " + tot : ""}</div></div>` : `<div class="note warn">已完成 ${n} / ${LV.length} 關。全部過關會拿到證書，你也可以先看這份整理。</div>`}
+  <div class="chain">
+    <div><span><b>讀海量文字：</b>AI 讀過非常多的書、文章、對話、程式碼，這些全是人類思考和生活的紀錄。</span></div>
+    <div><span><b>切成 token：</b>文字先切成小片段、變成數字，才能讓電腦計算。</span></div>
+    <div><span><b>每一步都在猜機率：</b>對每個可能的下一個 token 打機率，再依機率抽一個（溫度影響冒不冒險）。</span></div>
+    <div><span><b>猜不準就調整：</b>猜錯時，把幾十億個參數往「猜得更準」的方向微調一點點，重複非常非常多次。</span></div>
+    <div><span><b>要猜準，只能學規則：</b>句子組合多到背不完，所以最有效的做法是學會文字背後的規則：算術、邏輯、程式、人怎麼想、人怎麼安慰人。</span></div>
+    <div><span><b>規模放大，本事變多：</b>容量更大、讀得更多，就能學更複雜的規則。哪些能力是「突然出現」，科學家還在爭論。</span></div>
+    <div><span><b>再加上後續訓練：</b>用人類的示範和回饋，把「很會接龍」調整成「好用、比較安全的助手」。</span></div>
+  </div>
+  <div class="note good"><b>用一句話回答：</b>猜下一個字的<b>目標很簡單</b>，但要把「人類寫出來的一切」猜準，就得學會人類寫作背後的知識與思考方式，所以才長出推理、程式能力，還有看起來懂情緒的表現。</div>
+  <div class="note warn"><b>但別忘了：</b>看起來懂，不等於跟人一樣懂。AI 會幻覺、會被切法和提問方式影響、答案有隨機性，有沒有「真正的理解和感受」，科學家和哲學家都還在討論。把它當強力的工具和夥伴，重要的事自己再查證。</div>
+  <h3>想再玩？</h3>
+  <div class="row"><button class="btn" data-go="1">從頭再玩</button><button class="btn ghost sm" data-backup="save">下載備份</button><button class="btn ghost sm" data-backup="load">匯入備份</button><button class="btn ghost sm" id="reset">清除進度</button></div></div>`;
+  $("#reset").onclick = () => { if(confirm("要清除這台裝置上的過關紀錄嗎？")){ S = {done:{}, score:{}}; save(); cur = 1; render(); } };
+}
+SiteBackup({site:"ai", name:"AI猜字大冒險", keys:[KEY]});
+render();
+</script>
+</body>
+</html>
